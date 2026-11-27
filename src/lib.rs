@@ -682,7 +682,7 @@ struct ExistingTooltipQuery {
 #[derive(QueryData)]
 struct LinksQuery {
     links: AnyOf<(&'static TooltipTermLink, &'static TooltipTermLinkRecursive)>,
-    postional_parameters: &'static PositionalArguements,
+    postional_parameters: Option<&'static PositionalArguements>,
 }
 
 /// Triggered when timer is done, fetch additional data to spawn [`Tooltip`].
@@ -742,7 +742,11 @@ fn spawn_time_done(
         return;
     };
 
-    let postional = link_item.postional_parameters.0.clone();
+    let postional = link_item
+        .postional_parameters
+        .cloned()
+        .unwrap_or_default()
+        .0;
 
     spawn_tooltip(
         term.term_entity,
@@ -894,7 +898,11 @@ fn middle_mouse_spawn(
         return;
     };
 
-    let positional = link_item.postional_parameters.0.clone();
+    let positional = link_item
+        .postional_parameters
+        .cloned()
+        .unwrap_or_default()
+        .0;
 
     spawn_tooltip(
         press.entity,
