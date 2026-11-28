@@ -156,7 +156,8 @@ use bevy_text::TextSpan;
 use bevy_time::{Time, Timer, TimerMode};
 use bevy_ui::{
     ComputedNode, Display, GlobalZIndex, GridAutoFlow, Node, PositionType, RelativeCursorPosition,
-    UiRect, UiScale, Val, widget::Text,
+    UiRect, UiScale, Val, rem,
+    widget::{InlineImage, Text},
 };
 use bevy_window::Window;
 use tiny_bail::prelude::*;
@@ -409,6 +410,10 @@ pub trait IntoTooltipsContent {
 pub enum TooltipsContent {
     /// Displays normal text for the user.
     String(String),
+    /// Displays an image for the user.
+    Image(InlineImage),
+    /// Split into another text node, this makes it easier for layouts
+    Split,
     /// Nested information that can spawn's a child tooltip, used as key for [`TooltipMap`].
     Term(TooltipsContentDetail),
     /// Reads in next item in from [`PostionalArguements`]
@@ -491,9 +496,11 @@ impl Debug for TooltipsContent {
         match self {
             Self::String(arg0) => f.debug_tuple("String").field(arg0).finish(),
             Self::Term(arg0) => f.debug_tuple("Term").field(arg0).finish(),
-            Self::PostionalParameter => f.write_str("Postional_parmarter"),
+            Self::Image(_) => f.write_str("image"),
+            Self::PostionalParameter => f.write_str("Postional_paramarter"),
             Self::Highlight(arg0) => f.debug_tuple("Highlight").field(arg0).finish(),
             Self::Custom(arg0, _) => f.debug_tuple("Custom").field(arg0).finish(),
+            Self::Split => f.write_str("split"),
         }
     }
 }
@@ -1010,6 +1017,8 @@ fn spawn_tooltip(
 
     let mut text_scene = Vec::with_capacity(tooltip_data.content.len());
 
+    let mut inner_text_scene = Vec::with_capacity(tooltip_data.content.len());
+
     let mut positional_index = 0;
     for item in &tooltip_data.content {
         let next_scene: Box<dyn Scene> = match item {
@@ -1019,6 +1028,29 @@ fn spawn_tooltip(
                     TooltipStringText
                     TextSpan::new(s)
                 })
+            }
+            TooltipsContent::Image(image_node) => {
+                let image_node = image_node.clone();
+                Box::new(bsn! {
+                    Node {
+                        height:rem(1.0)
+                    }
+                    template(move |_|{
+                        let image_node = image_node.clone();
+                        Ok(image_node)
+                    })
+                })
+            }
+            TooltipsContent::Split => {
+                let text_child = std::mem::take(&mut inner_text_scene);
+                text_scene.push(bsn! {
+                    Text::new("")
+                    Children [
+                        {text_child}
+                    ]
+                });
+
+                continue;
             }
             TooltipsContent::Term(s) => {
                 let link = s.link.clone();
@@ -1066,7 +1098,7 @@ fn spawn_tooltip(
             },
         };
 
-        text_scene.push(next_scene);
+        inner_text_scene.push(next_scene);
     }
 
     let tooltip_commands = commands.spawn_scene(bsn! {
@@ -1099,10 +1131,9 @@ fn spawn_tooltip(
             --
             TooltipTextNode
             Node {
-                display: Display::Flex,
+                display: Display::Grid,
                 width: Val::Percent(100.),
             }
-            Text::new("")
             Children[
                 {text_scene}
             ]

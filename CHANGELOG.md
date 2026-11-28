@@ -1,5 +1,8 @@
 # Changelog
 
+## 12.0
+- Image support
+
 ## 11.0
 - Positional parameters that is text similar to `{}` in the rust `format!` macro, that updates at runtime
 - On the link item being despawned the tooltip will also despawn

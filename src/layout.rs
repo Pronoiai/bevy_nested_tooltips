@@ -19,3 +19,7 @@ pub struct TooltipTextNode;
 /// Marker for the [`crate::Tooltip`] texts that is not interactable.
 #[derive(Clone, Default, Debug, Component)]
 pub struct TooltipStringText;
+
+/// An image displayed on a [`crate::Tooltip`].
+#[derive(Clone, Default, Debug, Component)]
+pub struct TooltipImage;
